@@ -1,8 +1,15 @@
 
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.billers.models import Biller, BillerService
+
+
+def round_fee(fee: Decimal) -> Decimal:
+    return fee.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
 
 
 def calculate_fee(
@@ -34,10 +41,11 @@ def calculate_fee(
     fee_type = service.fee_type.lower()
 
     if fee_type == "fixed":
-        return service.fee_value
+        return round_fee(service.fee_value)
 
     elif fee_type == "percentage":
-        return amount * service.fee_value / Decimal(100)
+        fee = amount * service.fee_value / Decimal(100)
+        return round_fee(fee)
 
     elif fee_type == "tiered":
         raise NotImplementedError(
