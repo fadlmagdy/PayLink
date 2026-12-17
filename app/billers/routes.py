@@ -1,19 +1,19 @@
-
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
 from app.billers import service
 from app.billers.schemas import (
     BillerCreate,
-    BillerUpdate,
     BillerResponse,
     BillerServiceCreate,
-    BillerServiceUpdate,
     BillerServiceResponse,
+    BillerServiceUpdate,
+    BillerUpdate,
 )
+from app.database import get_db
 
 router = APIRouter(
     prefix="/billers",
@@ -32,7 +32,7 @@ router = APIRouter(
 )
 def create_biller(
     biller_data: BillerCreate,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     return service.create_biller(db, biller_data)
 
@@ -41,7 +41,7 @@ def create_biller(
     "/",
     response_model=list[BillerResponse]
 )
-def get_all_billers(db: Session = Depends(get_db)):
+def get_all_billers(db: Annotated[Session, Depends(get_db)]):
     return service.get_all_billers(db)
 
 
@@ -49,7 +49,7 @@ def get_all_billers(db: Session = Depends(get_db)):
     "/active",
     response_model=list[BillerResponse]
 )
-def get_active_billers(db: Session = Depends(get_db)):
+def get_active_billers(db: Annotated[Session, Depends(get_db)]):
     return service.get_active_billers(db)
 
 
@@ -59,7 +59,7 @@ def get_active_billers(db: Session = Depends(get_db)):
 )
 def get_biller(
     biller_id: UUID,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     biller = service.get_biller(db, biller_id)
 
@@ -79,7 +79,7 @@ def get_biller(
 def update_biller(
     biller_id: UUID,
     biller_data: BillerUpdate,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     biller = service.update_biller(
         db, biller_id, biller_data
@@ -100,7 +100,7 @@ def update_biller(
 )
 def disable_biller(
     biller_id: UUID,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     biller = service.disable_biller(db, biller_id)
 
@@ -125,7 +125,7 @@ def disable_biller(
 def create_biller_service(
     biller_id: UUID,
     service_data: BillerServiceCreate,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     result = service.create_biller_service(
         db, biller_id, service_data
@@ -146,7 +146,7 @@ def create_biller_service(
 )
 def get_biller_services(
     biller_id: UUID,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     biller = service.get_biller(db, biller_id)
 
@@ -166,7 +166,7 @@ def get_biller_services(
 def update_biller_service(
     service_id: UUID,
     service_data: BillerServiceUpdate,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     result = service.update_biller_service(
         db, service_id, service_data
@@ -187,7 +187,7 @@ def update_biller_service(
 )
 def disable_biller_service(
     service_id: UUID,
-    db: Session = Depends(get_db)
+    db: Annotated[Session, Depends(get_db)]
 ):
     result = service.disable_biller_service(
         db, service_id

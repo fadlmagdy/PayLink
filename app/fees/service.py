@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.billers.models import Biller, BillerService
@@ -21,7 +21,7 @@ def calculate_fee(
         raise ValueError("Bill amount exceeds the maximum limit")
 
     # Check active promotion
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     if (
         biller.promo_start_at is not None
@@ -37,7 +37,7 @@ def calculate_fee(
         return service.fee_value
 
     elif fee_type == "percentage":
-        return amount * service.fee_value / Decimal("100")
+        return amount * service.fee_value / Decimal(100)
 
     elif fee_type == "tiered":
         raise NotImplementedError(
