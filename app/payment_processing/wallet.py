@@ -1,8 +1,9 @@
 from decimal import Decimal
-from sqlalchemy import select, func
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.accounts.models import Wallet, LedgerEntry, WalletHold
+from app.accounts.models import LedgerEntry, Wallet, WalletHold
 
 
 class WalletError(Exception):
