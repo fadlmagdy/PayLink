@@ -1,10 +1,16 @@
 from fastapi import FastAPI
 
+from app.accounts.routes import router as accounts_router
+
 app = FastAPI(title="PayLink API")
+
+app.include_router(accounts_router)
+
 
 @app.get("/")
 def home():
     return {"message": "Welcome to PayLink API"}
+
 
 @app.get("/health")
 def health():

@@ -6,3 +6,5 @@ ruff
 sqlalchemy
 psycopg[binary]
 alembic
+passlib
+bcrypt
