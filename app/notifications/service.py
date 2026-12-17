@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from app.notifications.models import Notification
 from app.notifications.providers import LoggingPushProvider, LoggingSMSProvider
 
@@ -47,7 +48,7 @@ class NotificationService:
                 item.status = "delivered"
                 delivered += 1
                 item.last_error = None
-            except Exception as exc:  # provider failures must not fail the payment
+            except Exception as exc:  # noqa: BLE001  # provider failures must not fail the payment
                 item.last_error = str(exc)
                 if item.attempts >= max_attempts:
                     item.status = "undelivered"
