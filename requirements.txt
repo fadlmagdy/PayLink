@@ -1,12 +1,9 @@
+
 fastapi
 uvicorn[standard]
 pytest
 httpx
 ruff
 sqlalchemy
-<<<<<<< Updated upstream
 psycopg[binary]
 alembic
-=======
-psycopg[binary]
->>>>>>> Stashed changes
