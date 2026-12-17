@@ -1,4 +1,4 @@
-from app.payment_processing.models import Payment, CallbackReceipt
 from app.payment_processing.domain import PaymentStatus
+from app.payment_processing.models import CallbackReceipt, Payment
 
-__all__ = ["Payment", "CallbackReceipt", "PaymentStatus"]
+__all__ = ["CallbackReceipt", "Payment", "PaymentStatus"]
