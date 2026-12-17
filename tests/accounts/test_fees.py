@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -70,7 +71,6 @@ def test_amount_above_maximum():
     with pytest.raises(ValueError):
         calculate_fee(service, biller, Decimal(600))
 
-from datetime import UTC, datetime, timedelta
 
 
 def test_active_promotion():
