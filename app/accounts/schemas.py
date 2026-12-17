@@ -1,6 +1,7 @@
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
 from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class UserCreate(BaseModel):
