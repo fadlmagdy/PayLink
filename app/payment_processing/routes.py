@@ -2,11 +2,19 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.payment_processing.models import Payment
-from app.payment_processing.schemas import PaymentCreate, PaymentResponse, BillerCallback
-from app.payment_processing.service import PaymentService, PaymentError, IdempotencyConflict
-from app.payment_processing.wallet import InsufficientFunds, WalletError
 from app.notifications.service import NotificationService
+from app.payment_processing.models import Payment
+from app.payment_processing.schemas import (
+    BillerCallback,
+    PaymentCreate,
+    PaymentResponse,
+)
+from app.payment_processing.service import (
+    IdempotencyConflict,
+    PaymentError,
+    PaymentService,
+)
+from app.payment_processing.wallet import InsufficientFunds, WalletError
 
 router = APIRouter(prefix="/payments", tags=["Payment Processing"])
 
@@ -15,7 +23,7 @@ router = APIRouter(prefix="/payments", tags=["Payment Processing"])
 def create_payment(
     payload: PaymentCreate,
     idempotency_key: str = Header(..., alias="Idempotency-Key"),
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_db),  # noqa: B008
 ):
     service = PaymentService(db)
     try:
@@ -37,7 +45,7 @@ def create_payment(
 
 
 @router.get("/{reference}", response_model=PaymentResponse)
-def get_payment(reference: str, db: Session = Depends(get_db)):
+def get_payment(reference: str, db: Session = Depends(get_db)):  # noqa: B008
     payment = db.query(Payment).filter_by(reference=reference).one_or_none()
     if payment is None:
         raise HTTPException(status_code=404, detail="Payment not found")
@@ -45,7 +53,7 @@ def get_payment(reference: str, db: Session = Depends(get_db)):
 
 
 @router.post("/callbacks/topupnet")
-def topupnet_callback(payload: BillerCallback, db: Session = Depends(get_db)):
+def topupnet_callback(payload: BillerCallback, db: Session = Depends(get_db)):  # noqa: B008
     service = PaymentService(db)
     try:
         payment, processed = service.process_callback(
@@ -62,5 +70,5 @@ def topupnet_callback(payload: BillerCallback, db: Session = Depends(get_db)):
 
 
 @router.post("/notifications/process", tags=["Notifications"])
-def process_notifications(db: Session = Depends(get_db)):
+def process_notifications(db: Session = Depends(get_db)):  # noqa: B008
     return NotificationService(db).process_pending()
