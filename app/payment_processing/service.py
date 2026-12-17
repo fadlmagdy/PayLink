@@ -1,16 +1,16 @@
 import hashlib
 import json
 import uuid
-from decimal import Decimal
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.payment_processing.domain import PaymentStatus, money, transition
-from app.payment_processing.models import Payment, CallbackReceipt
-from app.payment_processing.wallet import SQLAlchemyWalletPort, InsufficientFunds
 from app.biller_integration.base import BillerOutcome
 from app.biller_integration.factory import BillerFactory
 from app.notifications.service import NotificationService
+from app.payment_processing.domain import PaymentStatus, money, transition
+from app.payment_processing.models import CallbackReceipt, Payment
+from app.payment_processing.wallet import InsufficientFunds, SQLAlchemyWalletPort
 
 
 class PaymentError(Exception):
@@ -95,7 +95,7 @@ class PaymentService:
                 amount=str(amount),
                 payment_reference=payment.reference,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             # Any ambiguous transport/protocol failure is Unknown: do not release funds.
             self.db.refresh(payment)
             payment.status = transition(payment.status, PaymentStatus.UNKNOWN).value
