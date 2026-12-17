@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import ClassVar
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -24,8 +25,8 @@ class SQLAlchemyWalletPort:
     concurrent holds for the same wallet.
     """
 
-    CREDIT_TYPES = {"credit", "top_up", "deposit"}
-    DEBIT_TYPES = {"debit", "payment"}
+    CREDIT_TYPES: ClassVar[set[str]] = {"credit", "top_up", "deposit"}
+    DEBIT_TYPES: ClassVar[set[str]] = {"debit", "payment"}
 
     def __init__(self, db: Session):
         self.db = db
