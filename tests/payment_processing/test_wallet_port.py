@@ -55,13 +55,13 @@ def test_lock_wallet_not_found(db):
 
 
 def test_balances_with_credits_debits_and_holds(db):
-    wallet = _seed_wallet(db, initial_credit=Decimal("100.00"))
+    wallet = _seed_wallet(db, initial_credit=Decimal("200.00"))
     db.add_all(
         [
             LedgerEntry(
                 wallet_id=wallet.id,
                 entry_type="top_up",
-                amount=Decimal("50.00"),
+                amount=Decimal("150.00"),
                 description="Top up",
             ),
             LedgerEntry(
@@ -95,11 +95,11 @@ def test_balances_with_credits_debits_and_holds(db):
     port = SQLAlchemyWalletPort(db)
     available, held = port.balances(wallet.id)
     assert held == Decimal("30.00")
-    assert available == Decimal("110.00")
+    assert available == Decimal("310.00")
 
 
 def test_hold_funds_success_idempotent_and_insufficient(db):
-    wallet = _seed_wallet(db, initial_credit=Decimal("100.00"))
+    wallet = _seed_wallet(db, initial_credit=Decimal("200.00"))
     port = SQLAlchemyWalletPort(db)
 
     # First hold succeeds
@@ -112,7 +112,7 @@ def test_hold_funds_success_idempotent_and_insufficient(db):
 
     # Exceeding remaining available balance (40.00) raises InsufficientFunds
     with pytest.raises(InsufficientFunds):
-        port.hold_funds(wallet.id, payment_id=2, amount=Decimal("50.00"))
+        port.hold_funds(wallet.id, payment_id=2, amount=Decimal("150.00"))
 
 
 def test_capture_funds_all_states(db):
@@ -155,7 +155,7 @@ def test_capture_funds_all_states(db):
 
 
 def test_release_funds_all_states(db):
-    wallet = _seed_wallet(db, initial_credit=Decimal("100.00"))
+    wallet = _seed_wallet(db, initial_credit=Decimal("200.00"))
     port = SQLAlchemyWalletPort(db)
 
     # Missing hold is a no-op
