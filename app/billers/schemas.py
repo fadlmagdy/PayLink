@@ -1,4 +1,3 @@
-cat << 'EOF' > app/billers/schemas.py
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -78,4 +77,3 @@ class BillInquiryResponse(BaseModel):
     total_amount: Decimal
     currency: str = "EGP"
     status: str = "due"
-EOF

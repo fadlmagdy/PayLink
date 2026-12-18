@@ -1,4 +1,3 @@
-cat << 'EOF' > app/billers/routes.py
 from typing import Annotated
 from uuid import UUID
 
@@ -223,4 +222,3 @@ def inquire_bill(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-EOF

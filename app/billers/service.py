@@ -1,4 +1,3 @@
-cat << 'EOF' > app/billers/service.py
 from decimal import Decimal
 from uuid import UUID
 
@@ -205,4 +204,3 @@ def inquire_bill(
         "currency": "EGP",
         "status": "due",
     }
-EOF

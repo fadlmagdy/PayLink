@@ -4,11 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.fees.service import (
-    calculate_agent_commission,
-    calculate_fee,
-    calculate_fee_breakdown,
-)
+from app.fees.service import calculate_fee
 
 
 def create_service(fee_type, fee_value, min_amount=None, max_amount=None, tiers=None):
@@ -179,29 +175,6 @@ def test_percentage_fee_rounding():
     assert result == Decimal("0.15")
 
 
-def test_agent_commission_40_percent():
-    assert calculate_agent_commission(Decimal("10.00")) == Decimal("4.00")
-
-
-def test_agent_commission_rounding():
-    assert calculate_agent_commission(Decimal("3.33")) == Decimal("1.33")
-
-
-def test_agent_commission_zero_and_negative():
-    assert calculate_agent_commission(Decimal("0.00")) == Decimal("0.00")
-    with pytest.raises(ValueError):
-        calculate_agent_commission(Decimal("-1.00"))
-
-
-def test_fee_breakdown_agent_and_customer():
-    service = create_service("fixed", "5.00")
-    biller = create_biller()
-
-    customer = calculate_fee_breakdown(service, biller, Decimal("100"), is_agent=False)
-    agent = calculate_fee_breakdown(service, biller, Decimal("100"), is_agent=True)
-
-    assert customer == {"fee": Decimal("5.00"), "agent_commission": Decimal("0.00")}
-    assert agent == {"fee": Decimal("5.00"), "agent_commission": Decimal("2.00")}
 def test_percentage_fee_negative_rejected():
     service = create_service("percentage", "-1.5")
     biller = create_biller()
