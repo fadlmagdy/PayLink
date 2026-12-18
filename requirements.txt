@@ -8,4 +8,5 @@ psycopg[binary]
 alembic
 passlib
 bcrypt
-email-validatorpytest-cov
+email-validator
+pytest-cov
