@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal
 
 import httpx
 
@@ -25,3 +26,13 @@ class TopUpNetAdapter:
         if str(data.get("status", "")).lower() != "accepted":
             return BillerResponse(BillerOutcome.FAILED, data.get("reference"), data.get("message"))
         return BillerResponse(BillerOutcome.ACCEPTED, data.get("reference"), "Awaiting callback")
+
+    def inquire(self, fields: dict[str, str]) -> Decimal:
+        payload = {"phone_number": str(fields.get("phone_number", ""))}
+        with httpx.Client(transport=self.transport, timeout=3.0) as client:
+            response = client.post(f"{self.base_url}/api/inquiries", json=payload)
+            response.raise_for_status()
+            data = response.json()
+        if "amount" not in data:
+            raise ValueError("TopUpNet inquiry response missing amount")
+        return Decimal(str(data["amount"]))

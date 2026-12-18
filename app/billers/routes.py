@@ -12,6 +12,8 @@ from app.billers.schemas import (
     BillerServiceResponse,
     BillerServiceUpdate,
     BillerUpdate,
+    BillInquiryRequest,
+    BillInquiryResponse,
 )
 from app.database import get_db
 
@@ -200,3 +202,23 @@ def disable_biller_service(
         )
 
     return result
+
+
+# =========================
+# Bill Inquiry Endpoint
+# =========================
+
+@router.post(
+    "/inquire",
+    response_model=BillInquiryResponse,
+)
+def inquire_bill(
+    inquiry_data: BillInquiryRequest,
+    db: Annotated[Session, Depends(get_db)],
+):
+    try:
+        return service.inquire_bill(db, inquiry_data)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

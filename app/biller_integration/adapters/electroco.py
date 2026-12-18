@@ -49,3 +49,19 @@ class ElectroCoAdapter:
         else:
             raise ValueError("ElectroCo returned an unsupported payment status")
         return BillerResponse(outcome, data.get("biller_reference"), data.get("message"))
+
+    def inquire(self, fields: dict[str, str]) -> Decimal:
+        payload = {"account_reference": str(fields.get("account_reference", ""))}
+        body = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
+        signature = hmac.new(self.signing_secret.encode(), body, hashlib.sha256).hexdigest()
+        with httpx.Client(transport=self.transport, timeout=1.0) as client:
+            response = client.post(
+                f"{self.base_url}/v2/inquiries",
+                content=body,
+                headers={"Content-Type": "application/json", "X-Signature": signature},
+            )
+            response.raise_for_status()
+            data = response.json()
+        if "amount_piasters" not in data:
+            raise ValueError("ElectroCo inquiry response missing amount_piasters")
+        return Decimal(int(data["amount_piasters"])) / Decimal(100)

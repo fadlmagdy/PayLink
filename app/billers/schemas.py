@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -60,3 +59,21 @@ class BillerServiceResponse(BillerServiceBase):
     biller_id: UUID
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class BillInquiryRequest(BaseModel):
+    biller_id: UUID
+    service_id: UUID
+    fields: dict[str, str] = Field(default_factory=dict)
+
+
+class BillInquiryResponse(BaseModel):
+    biller_id: UUID
+    service_id: UUID
+    biller_name: str
+    service_name: str
+    bill_amount: Decimal
+    fee: Decimal
+    total_amount: Decimal
+    currency: str = "EGP"
+    status: str = "due"
