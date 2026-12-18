@@ -4,6 +4,7 @@ from sqlalchemy import pool
 from alembic import context
 from app.database import Base
 from app.accounts import User, Wallet, LedgerEntry, WalletHold
+from app.billers.models import Biller, BillerService
 import os
 
 
