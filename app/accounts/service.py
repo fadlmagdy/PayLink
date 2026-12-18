@@ -7,8 +7,6 @@ from sqlalchemy.orm import Session
 from app.accounts.models import LedgerEntry, User, Wallet, WalletHold
 from app.accounts.schemas import UserCreate
 
-
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
@@ -145,3 +143,20 @@ def top_up_wallet(
     except Exception:
         db.rollback()
         raise
+
+
+
+def get_transaction_history(db: Session, user_id: int):
+    wallet = db.query(Wallet).filter(
+        Wallet.user_id == user_id
+    ).first()
+
+    if wallet is None:
+        return None
+
+    return (
+        db.query(LedgerEntry)
+        .filter(LedgerEntry.wallet_id == wallet.id)
+        .order_by(LedgerEntry.created_at.desc())
+        .all()
+    )

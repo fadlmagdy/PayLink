@@ -1,6 +1,7 @@
 
-import pytest
 from decimal import Decimal
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.accounts.models import LedgerEntry, User, Wallet, WalletHold
@@ -459,3 +460,80 @@ def test_top_up_wallet_api_rejects_invalid_payment_method(db):
 
     finally:
         app.dependency_overrides.clear()
+
+
+
+
+def test_get_transaction_history_api(db):
+    user = User(
+        full_name="History User",
+        email="history@example.com",
+        phone="01088889999",
+        password_hash="hashed_password",
+    )
+    db.add(user)
+    db.flush()
+
+    wallet = Wallet(user_id=user.id)
+    db.add(wallet)
+    db.flush()
+
+    db.add_all([
+        LedgerEntry(
+            wallet_id=wallet.id,
+            entry_type="credit",
+            amount=Decimal("500.00"),
+            description="First top-up",
+        ),
+        LedgerEntry(
+            wallet_id=wallet.id,
+            entry_type="debit",
+            amount=Decimal("100.00"),
+            description="Payment",
+        ),
+    ])
+    db.commit()
+
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        client = TestClient(app)
+        response = client.get(
+            f"/accounts/{user.id}/wallet/transactions"
+        )
+
+        assert response.status_code == 200
+        transactions = response.json()
+
+        assert len(transactions) == 2
+        assert transactions[0]["entry_type"] in ("credit", "debit")
+        assert transactions[1]["amount"] in ("500.00", "100.00")
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_get_transaction_history_api_without_wallet(db):
+    user = User(
+        full_name="No Wallet History",
+        email="no_history@example.com",
+        phone="01099990000",
+        password_hash="hashed_password",
+    )
+    db.add(user)
+    db.commit()
+
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        client = TestClient(app)
+        response = client.get(
+            f"/accounts/{user.id}/wallet/transactions"
+        )
+
+        assert response.status_code == 404
+        assert response.json() == {
+            "detail": "Wallet not found"
+        }
+    finally:
+        app.dependency_overrides.clear()
+

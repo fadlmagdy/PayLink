@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,7 @@ from app.accounts.schemas import (
 )
 from app.accounts.service import (
     create_user,
+    get_transaction_history,
     get_wallet_balance,
     get_wallet_summary,
     top_up_wallet,
@@ -18,6 +20,7 @@ router = APIRouter(
     prefix="/accounts",
     tags=["Accounts"]
 )
+
 
 
 def get_db():
@@ -118,3 +121,28 @@ def top_up_user_wallet(
             "description": ledger_entry.description,
         },
     }
+
+@router.get("/{user_id}/wallet/transactions")
+def get_user_transaction_history(
+    user_id: int,
+    db: Session = Depends(get_db),  # noqa: B008
+):
+    transactions = get_transaction_history(db, user_id)
+
+    if transactions is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wallet not found",
+        )
+
+    return [
+        {
+            "id": transaction.id,
+            "wallet_id": transaction.wallet_id,
+            "entry_type": transaction.entry_type,
+            "amount": format(transaction.amount, ".2f"),
+            "description": transaction.description,
+            "created_at": transaction.created_at,
+        }
+        for transaction in transactions
+    ]

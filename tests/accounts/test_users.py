@@ -1,9 +1,10 @@
+from fastapi.testclient import TestClient
+
+from app.accounts.models import Wallet
+from app.accounts.routes import get_db
 from app.accounts.schemas import UserCreate
 from app.accounts.service import create_user, pwd_context
-from app.accounts.models import Wallet
-from fastapi.testclient import TestClient
 from app.main import app
-from app.accounts.routes import get_db
 
 
 def test_create_user_successfully(db):
