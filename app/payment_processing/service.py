@@ -9,8 +9,14 @@ from app.biller_integration.base import BillerOutcome
 from app.biller_integration.factory import BillerFactory
 from app.notifications.service import NotificationService
 from app.payment_processing.domain import PaymentStatus, money, transition
+from app.payment_processing.fraud import (
+    FraudCheckError,
+    build_default_fraud_chain,
+)
 from app.payment_processing.models import CallbackReceipt, Payment
 from app.payment_processing.wallet import InsufficientFunds, SQLAlchemyWalletPort
+
+RETRY_INTERVALS_MINUTES = (1, 5, 15)
 
 
 class PaymentError(Exception):
@@ -23,11 +29,12 @@ class IdempotencyConflict(PaymentError):
 
 class PaymentService:
     def __init__(self, db: Session, wallet=None, adapter_factory=BillerFactory,
-                 notification_service=None):
+                 notification_service=None, fraud_chain=None):
         self.db = db
         self.wallet = wallet or SQLAlchemyWalletPort(db)
         self.adapter_factory = adapter_factory
         self.notifications = notification_service or NotificationService(db)
+        self.fraud_chain = fraud_chain or build_default_fraud_chain()
 
     @staticmethod
     def _fingerprint(wallet_id, biller_code, account_reference, amount):
@@ -39,7 +46,8 @@ class PaymentService:
 
     def create_payment(self, *, customer_id: int, wallet_id: int, biller_code: str,
                        account_reference: str, amount, idempotency_key: str,
-                       recipient: str = "") -> Payment:
+                       recipient: str = "", verification_level: str = "basic",
+                       is_blocked: bool = False) -> Payment:
         amount = money(amount)
         # Validate the biller before reserving customer funds.
         adapter = self.adapter_factory.create(biller_code)
@@ -53,6 +61,18 @@ class PaymentService:
             if existing.request_fingerprint != fingerprint:
                 raise IdempotencyConflict("Idempotency key was already used with a different request")
             return existing
+
+        # Run Chain of Responsibility fraud checks before holding funds.
+        try:
+            self.fraud_chain.handle(
+                self.db,
+                customer_id=customer_id,
+                amount=amount,
+                verification_level=verification_level,
+                is_blocked=is_blocked,
+            )
+        except FraudCheckError as exc:
+            raise PaymentError(str(exc)) from exc
 
         payment = Payment(
             reference=f"PL-{uuid.uuid4().hex[:20].upper()}",
@@ -111,6 +131,50 @@ class PaymentService:
         else:
             payment.biller_reference = response.biller_reference
             self.db.commit()
+        return payment
+
+    def retry_unknown_payment(self, *, payment_reference: str, recipient: str = "",
+                              max_attempts: int = len(RETRY_INTERVALS_MINUTES)) -> Payment:
+        """Re-query an UNKNOWN payment up to 3 times (1, 5, and 15 minutes backoff)."""
+        payment = self.db.query(Payment).filter_by(reference=payment_reference).one_or_none()
+        if payment is None:
+            raise PaymentError("Payment reference not found")
+        if payment.status != PaymentStatus.UNKNOWN.value:
+            return payment
+
+        adapter = self.adapter_factory.create(payment.biller_code)
+        for attempt in range(1, max_attempts + 1):
+            try:
+                response = adapter.pay(
+                    account_reference=payment.account_reference,
+                    amount=str(payment.amount),
+                    payment_reference=payment.reference,
+                )
+            except Exception as exc:  # noqa: BLE001
+                payment.failure_reason = (
+                    f"Retry {attempt}/{max_attempts} failed: {exc}"
+                )
+                self.db.commit()
+                continue
+
+            if response.outcome == BillerOutcome.SUCCESS:
+                self._complete(payment, recipient)
+                return payment
+            if response.outcome == BillerOutcome.FAILED:
+                self._fail(
+                    payment,
+                    response.message or "Biller rejected payment on retry",
+                    recipient,
+                )
+                return payment
+            payment.biller_reference = response.biller_reference or payment.biller_reference
+            self.db.commit()
+
+        # Exhausted all retries: keep UNKNOWN until daily reconciliation.
+        payment.failure_reason = (
+            f"Exhausted {max_attempts} retries; awaiting daily reconciliation"
+        )
+        self.db.commit()
         return payment
 
     def _complete(self, payment: Payment, recipient: str = "") -> None:
