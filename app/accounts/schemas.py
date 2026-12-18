@@ -1,5 +1,5 @@
-
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -48,3 +48,7 @@ class WalletHoldResponse(BaseModel):
     status: str
 
     model_config = ConfigDict(from_attributes=True)
+
+class WalletTopUpRequest(BaseModel):
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    payment_method: Literal["simulated_card", "agent_cash"]

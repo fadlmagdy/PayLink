@@ -9,9 +9,6 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.accounts import User, Wallet, LedgerEntry, WalletHold
-from app.payment_processing.models import Payment, CallbackReceipt
-from app.notifications.models import Notification
 
 
 @pytest.fixture
