@@ -1,5 +1,6 @@
 import pytest
-from app.payment_processing.domain import PaymentStatus, transition, money
+
+from app.payment_processing.domain import PaymentStatus, money, transition
 
 
 def test_valid_payment_lifecycle():

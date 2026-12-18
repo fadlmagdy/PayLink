@@ -1,11 +1,10 @@
-from decimal import Decimal
 import pytest
 
-from app.payment_processing.service import PaymentService, IdempotencyConflict
-from app.payment_processing.models import Payment
-from app.payment_processing.domain import PaymentStatus
-from app.biller_integration.base import BillerResponse, BillerOutcome
+from app.biller_integration.base import BillerOutcome, BillerResponse
 from app.notifications.models import Notification
+from app.payment_processing.domain import PaymentStatus
+from app.payment_processing.models import Payment
+from app.payment_processing.service import IdempotencyConflict, PaymentService
 
 
 class FakeWallet:
