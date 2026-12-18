@@ -9,3 +9,4 @@ alembic
 passlib
 bcrypt
 email-validator
+pytest-cov
