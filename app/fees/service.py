@@ -6,7 +6,7 @@ from typing import Any
 from app.billers.models import Biller, BillerService
 
 TWO_PLACES = Decimal("0.01")
-HUNDRED = Decimal("100")
+HUNDRED = Decimal(100)
 ZERO = Decimal("0.00")
 
 
