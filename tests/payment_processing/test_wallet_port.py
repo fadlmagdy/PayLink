@@ -60,7 +60,7 @@ def _seed_payment(db, *, payment_id: int, wallet_id: int, amount: Decimal) -> Pa
         account_reference="123456",
         amount=amount,
         currency="EGP",
-        status=PaymentStatus.PENDING.value,
+        status=PaymentStatus.COMPLETED.value,
         idempotency_key=f"key-{payment_id}",
         request_fingerprint=f"fp-{payment_id}",
     )
@@ -174,4 +174,4 @@ def test_capture_funds_all_states(db):
 
     # Cannot capture a released hold
     port.hold_funds(wallet.id, payment_id=101, amount=Decimal("25.00"))
-    port.release_funds(payment_id=101
+    port.release_funds(payment_id=101)
