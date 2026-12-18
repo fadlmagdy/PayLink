@@ -1,4 +1,3 @@
-
 fastapi
 uvicorn[standard]
 pytest
@@ -7,3 +6,7 @@ ruff
 sqlalchemy
 psycopg[binary]
 alembic
+passlib
+bcrypt
+email-validator
+pytest-cov
