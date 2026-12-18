@@ -32,31 +32,31 @@ def _add_payment(db, *, customer_id: int, amount: Decimal, ref: str, status: str
     return payment
 
 
-def test_blocked_account_is_rejected(db_session):
+def test_blocked_account_is_rejected(db):
     rule = BlockedAccountRule()
     with pytest.raises(FraudCheckError, match="blocked"):
         rule.handle(
-            db_session,
+            db,
             customer_id=1,
             amount=Decimal("100.00"),
             is_blocked=True,
         )
 
 
-def test_single_payment_limits(db_session):
+def test_single_payment_limits(db):
     rule = SinglePaymentLimitRule()
     with pytest.raises(FraudCheckError):
-        rule.handle(db_session, customer_id=1, amount=Decimal("4.99"))
+        rule.handle(db, customer_id=1, amount=Decimal("4.99"))
     with pytest.raises(FraudCheckError):
-        rule.handle(db_session, customer_id=1, amount=Decimal("10000.01"))
+        rule.handle(db, customer_id=1, amount=Decimal("10000.01"))
     # Valid boundary amounts should pass.
-    rule.handle(db_session, customer_id=1, amount=Decimal("5.00"))
-    rule.handle(db_session, customer_id=1, amount=Decimal("10000.00"))
+    rule.handle(db, customer_id=1, amount=Decimal("5.00"))
+    rule.handle(db, customer_id=1, amount=Decimal("10000.00"))
 
 
-def test_daily_limit_basic_and_verified(db_session):
+def test_daily_limit_basic_and_verified(db):
     _add_payment(
-        db_session,
+        db,
         customer_id=10,
         amount=Decimal("4500.00"),
         ref="PL-DAILY-1",
@@ -65,24 +65,24 @@ def test_daily_limit_basic_and_verified(db_session):
     rule = DailyLimitRule()
     with pytest.raises(FraudCheckError, match="5000.00"):
         rule.handle(
-            db_session,
+            db,
             customer_id=10,
             amount=Decimal("600.00"),
             verification_level="basic",
         )
     # Verified account has a 30,000 EGP limit, so it passes.
     rule.handle(
-        db_session,
+        db,
         customer_id=10,
         amount=Decimal("600.00"),
         verification_level="verified",
     )
 
 
-def test_velocity_rule_blocks_after_five_payments(db_session):
+def test_velocity_rule_blocks_after_five_payments(db):
     for i in range(5):
         _add_payment(
-            db_session,
+            db,
             customer_id=20,
             amount=Decimal("50.00"),
             ref=f"PL-VEL-{i}",
@@ -90,13 +90,13 @@ def test_velocity_rule_blocks_after_five_payments(db_session):
         )
     rule = VelocityRule()
     with pytest.raises(FraudCheckError, match="Too many payments"):
-        rule.handle(db_session, customer_id=20, amount=Decimal("50.00"))
+        rule.handle(db, customer_id=20, amount=Decimal("50.00"))
 
 
-def test_default_fraud_chain_passes_valid_payment(db_session):
+def test_default_fraud_chain_passes_valid_payment(db):
     chain = build_default_fraud_chain()
     chain.handle(
-        db_session,
+        db,
         customer_id=30,
         amount=Decimal("250.00"),
         verification_level="basic",

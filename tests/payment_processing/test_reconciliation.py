@@ -26,30 +26,30 @@ def _add_payment(db, *, ref: str, biller: str, amount: Decimal, status: str):
     return payment
 
 
-def test_reconcile_settlement_all_cases(db_session):
+def test_reconcile_settlement_all_cases(db):
     _add_payment(
-        db_session,
+        db,
         ref="PL-MATCH",
         biller="electroco",
         amount=Decimal("100.00"),
         status=PaymentStatus.COMPLETED.value,
     )
     _add_payment(
-        db_session,
+        db,
         ref="PL-STATUS-MISMATCH",
         biller="electroco",
         amount=Decimal("200.00"),
         status=PaymentStatus.FAILED.value,
     )
     _add_payment(
-        db_session,
+        db,
         ref="PL-AMOUNT-MISMATCH",
         biller="electroco",
         amount=Decimal("150.00"),
         status=PaymentStatus.COMPLETED.value,
     )
     _add_payment(
-        db_session,
+        db,
         ref="PL-ONLY-PAYLINK",
         biller="electroco",
         amount=Decimal("50.00"),
@@ -70,7 +70,7 @@ def test_reconcile_settlement_all_cases(db_session):
     ]
 
     report = reconcile_settlement(
-        db_session, biller_code="electroco", settlement_records=records
+        db, biller_code="electroco", settlement_records=records
     )
 
     assert report.matched_count == 1
