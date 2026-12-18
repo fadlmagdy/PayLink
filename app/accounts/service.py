@@ -1,3 +1,4 @@
+
 from decimal import Decimal
 
 from passlib.context import CryptContext
@@ -6,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.accounts.models import LedgerEntry, User, Wallet, WalletHold
 from app.accounts.schemas import UserCreate
+from app.audit.models import AuditLog
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -34,24 +36,20 @@ def create_user(db: Session, user_data: UserCreate):
         password_hash=hash_password(user_data.password),
     )
 
-    
-
     db.add(new_user)
 
     try:
         db.flush()
-
         new_wallet = Wallet(user_id=new_user.id)
         db.add(new_wallet)
-
         db.commit()
         db.refresh(new_user)
-
         return new_user
 
     except Exception:
         db.rollback()
         raise
+
 
 def get_wallet_balance(db: Session, user_id: int):
     wallet = db.query(Wallet).filter(
@@ -113,6 +111,7 @@ def get_wallet_summary(db: Session, user_id: int):
         "available_balance": available_balance,
     }
 
+
 def top_up_wallet(
     db: Session,
     user_id: int,
@@ -135,6 +134,20 @@ def top_up_wallet(
 
     try:
         db.add(ledger_entry)
+        db.flush()
+
+        audit_log = AuditLog(
+            action="wallet.top_up",
+            actor_type="customer",
+            actor_id=user_id,
+            wallet_id=wallet.id,
+            ledger_entry_id=ledger_entry.id,
+            amount=amount,
+            currency=wallet.currency,
+            reason=f"Wallet top-up via {payment_method}",
+        )
+
+        db.add(audit_log)
         db.commit()
         db.refresh(ledger_entry)
 
@@ -143,7 +156,6 @@ def top_up_wallet(
     except Exception:
         db.rollback()
         raise
-
 
 
 def get_transaction_history(db: Session, user_id: int):
