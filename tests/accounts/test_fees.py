@@ -152,4 +152,4 @@ def test_fee_breakdown_agent_and_customer():
     agent = calculate_fee_breakdown(service, biller, Decimal("100"), is_agent=True)
 
     assert customer == {"fee": Decimal("5.00"), "agent_commission": Decimal("0.00")}
-    assert agent == {"fee": Decimal("5.
+    assert agent == {"fee": Decimal("5.00"), "agent_commission": Decimal("2.00")}
